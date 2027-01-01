@@ -1,0 +1,3103 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Arrangement Manager</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                --bg: #10131c;
+                --panel: #191e2b;
+                --panel2: #222a3a;
+                --line: #343e53;
+                --text: #f2f4fa;
+                --muted: #a9b2c5;
+                --accent: #8d82ff;
+                --green: #57d6a1;
+                --red: #ff7587;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: radial-gradient(
+                    ellipse at top,
+                    #1b2240 0,
+                    #10131c 60%
+                );
+                color: var(--text);
+                font:
+                    15px/1.45 system-ui,
+                    -apple-system,
+                    Segoe UI,
+                    sans-serif;
+                min-height: 100vh;
+            }
+            main {
+                max-width: 1700px;
+                margin: auto;
+                padding: 22px 18px 54px;
+            }
+            h1 {
+                font-size: clamp(1.8rem, 4vw, 2.7rem);
+                margin: 0;
+                letter-spacing: -0.04em;
+            }
+            h2 {
+                font-size: 1.04rem;
+                margin: 0 0 13px;
+            }
+            .subtitle {
+                color: var(--muted);
+                margin: 3px 0 12px;
+            }
+            .panel {
+                background: rgba(25, 30, 43, 0.96);
+                border: 1px solid var(--line);
+                border-radius: 14px;
+                padding: 15px;
+                box-shadow: 0 12px 32px #0002;
+            }
+            .toolbar,
+            .row,
+            .file-actions {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                flex-wrap: wrap;
+            }
+            .file-actions {
+                margin: 13px 0;
+            }
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+                gap: 11px;
+            }
+            .field {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                min-width: 100px;
+            }
+            .field > span,
+            label {
+                font-size: 0.84rem;
+                color: var(--muted);
+            }
+            input,
+            select,
+            button {
+                font: inherit;
+                color: var(--text);
+            }
+            select,
+            input[type='number'],
+            input[type='text'] {
+                background: var(--panel2);
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                padding: 8px 9px;
+                min-height: 37px;
+            }
+            button {
+                background: var(--panel2);
+                border: 1px solid var(--line);
+                border-radius: 9px;
+                padding: 8px 12px;
+                cursor: pointer;
+            }
+            button:hover {
+                border-color: var(--accent);
+            }
+            button:disabled {
+                opacity: 0.45;
+                cursor: default;
+            }
+            button.primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #111326;
+                font-weight: 700;
+            }
+            button.danger {
+                color: #ffc1c8;
+            }
+            .workspace {
+                display: grid;
+                grid-template-columns: minmax(225px, 265px) minmax(
+                        320px,
+                        1fr
+                    ) minmax(280px, 330px);
+                gap: 13px;
+                align-items: start;
+            }
+            .sidebar {
+                position: sticky;
+                top: 10px;
+                max-height: calc(100vh - 20px);
+                overflow-y: auto;
+                scrollbar-width: thin;
+            }
+            .center {
+                min-width: 0;
+            }
+            .rightbar {
+                display: grid;
+                gap: 13px;
+                position: sticky;
+                top: 10px;
+                align-self: start;
+            }
+            .rightbar > .panel {
+                position: relative;
+            }
+            .status {
+                color: var(--green);
+                font-weight: 600;
+                min-height: 1.35em;
+            }
+            .status.warn {
+                color: #ffd27a;
+            }
+            .status.error {
+                color: var(--red);
+            }
+            .score {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .part-labels {
+                display: flex;
+                flex: 0 0 max-content;
+                flex-direction: column;
+                gap: 0;
+            }
+            .part-label {
+                height: 56px;
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                text-align: right;
+                padding: 0 9px;
+                margin: 0 0 7px;
+                background: #131824;
+                color: #c9c4ff;
+                font-size: 0.79rem;
+                max-width: 160px;
+            }
+            .part-label:last-of-type {
+                margin-bottom: 0;
+            }
+            .part-label-tools {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                justify-content: flex-end;
+                padding: 6px 0 0;
+            }
+            .part-label-tools button {
+                padding: 4px 7px;
+                font-size: 0.75rem;
+            }
+            .partline-container {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                align-items: flex-start;
+            }
+            .measure-track {
+                display: contents;
+            }
+            .measure {
+                background: #131824;
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                padding: 10px;
+                flex: 0 0 max-content;
+                max-width: 100%;
+                break-inside: avoid;
+                overflow-x: auto;
+            }
+            .measure.current {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 1px var(--accent);
+            }
+            .measure.loop-start {
+                border-color: #82aaff;
+                box-shadow: 0 0 0 1px #82aaff;
+            }
+            .measure.loop-end {
+                border-color: #ffc66d;
+                box-shadow: 0 0 0 1px #ffc66d;
+            }
+            .measure.loop-start.loop-end {
+                border-color: var(--green);
+                box-shadow: 0 0 0 1px var(--green);
+            }
+            .measure.pick-loop {
+                cursor: crosshair;
+            }
+            .measure h3 {
+                margin: 0 0 8px;
+                font-size: 0.92rem;
+                color: #c9c4ff;
+            }
+            .partline {
+                height: 56px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin: 0 0 7px;
+            }
+            .partline:last-child {
+                margin-bottom: 0;
+            }
+            .part-title {
+                display: none;
+            }
+            .notes {
+                display: flex;
+                flex-wrap: nowrap;
+                gap: 6px;
+            }
+            .note {
+                border: 1px solid #46516a;
+                border-radius: 7px;
+                padding: 6px 8px;
+                background: #252d3e;
+                cursor: pointer;
+                min-width: 58px;
+                flex: none;
+            }
+            .note:hover {
+                border-color: var(--accent);
+            }
+            .note.selected {
+                outline: 2px solid var(--accent);
+            }
+            .note.playing {
+                background: #315c53;
+                border-color: var(--green);
+            }
+            .note small {
+                display: block;
+                color: var(--muted);
+                font-family: 'Noto Music', 'Segoe UI Symbol', serif;
+                font-size: 1.35rem;
+                line-height: 1.05;
+            }
+            .empty {
+                color: var(--muted);
+                font-style: italic;
+            }
+            .part-controls {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .check {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                color: var(--text);
+                font-size: 0.88rem;
+            }
+            .check input {
+                accent-color: var(--accent);
+                width: 16px;
+                height: 16px;
+            }
+            .part-control input { /* TODO: added; move to correct place */
+                accent-color: var(--accent);
+                width: 16px;
+                height: 16px;
+            }
+            .volume {
+                display: grid;
+                grid-template-columns: minmax(105px, 1fr) minmax(
+                        55px,
+                        1.3fr
+                    ) 34px;
+                gap: 7px;
+                align-items: center;
+                margin: 8px 0;
+            }
+            .volume input,
+            .range {
+                width: 100%;
+                accent-color: var(--accent);
+            }
+            .volume output {
+                font-variant-numeric: tabular-nums;
+                color: var(--muted);
+                font-size: 0.78rem;
+            }
+            .help {
+                font-size: 0.82rem;
+                color: var(--muted);
+                margin: 7px 0 0;
+            }
+            .shortcut {
+                font-family: ui-monospace, monospace;
+                background: #2c3446;
+                border-radius: 4px;
+                padding: 1px 4px;
+                color: #e3e5ff;
+            }
+            .editor {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: end;
+            }
+            .name {
+                display: inline-block;
+                min-width: 90px;
+                padding: 0 3px;
+                border-radius: 5px;
+                outline: none;
+            }
+            .name:focus {
+                box-shadow: 0 0 0 1px var(--accent);
+            }
+            .part-control {
+                height: auto;
+                min-height: 40px;
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                justify-content: center;
+                gap: 5px;
+                margin: 0 0 7px;
+                padding: 5px 0;
+                border: 0;
+                border-bottom: 1px solid var(--line);
+                background: transparent;
+            }
+            .part-control:last-child {
+                margin-bottom: 0;
+            }
+            .part-control-name {
+                font-size: 0.82rem;
+                color: var(--text);
+            }
+            .box-wrap {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+            }
+            .record-help {
+                font-size: 0.78rem;
+                line-height: 1.5;
+                color: var(--muted);
+            }
+            .info-button {
+                border-radius: 50%;
+                width: 26px;
+                height: 26px;
+                padding: 0;
+            }
+            .info-pop {
+                position: absolute;
+                z-index: 5;
+                right: 10px;
+                top: 42px;
+                width: min(330px, 90vw);
+                padding: 12px;
+                background: var(--panel2);
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                box-shadow: 0 12px 30px #0008;
+            }
+            .record-heading {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .settings-row {
+                display: grid;
+                gap: 8px;
+                margin: 7px 0;
+            }
+            .settings-row.primary {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            .settings-row.secondary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .settings-row .field {
+                min-width: 0;
+            }
+            hr {
+                border: 0;
+                border-top: 1px solid var(--line);
+                margin: 13px 0;
+            }
+            .muted {
+                color: var(--muted);
+            }
+            .part-tools {
+                display: flex;
+                gap: 5px;
+                margin-left: auto;
+            }
+            .part-tools button {
+                padding: 3px 7px;
+                font-size: 0.78rem;
+            }
+            .part-picker {
+                overflow: visible;
+            }
+            .loop-status {
+                font-size: 0.82rem;
+                color: var(--muted);
+                margin: 8px 0;
+            }
+            .rightbar[hidden],
+            .file-actions[hidden] {
+                display: none !important;
+            }
+            .loop-actions {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            @media (max-width: 1100px) {
+                .workspace {
+                    grid-template-columns: minmax(210px, 250px) minmax(
+                            300px,
+                            1fr
+                        );
+                }
+                .rightbar {
+                    grid-column: 1/-1;
+                    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+                }
+                .rightbar > .panel {
+                    height: max-content;
+                }
+            }
+            @media (max-width: 720px) {
+                main {
+                    padding: 16px 10px;
+                }
+                .workspace {
+                    grid-template-columns: 1fr;
+                }
+                .sidebar {
+                    position: static;
+                    max-height: none;
+                }
+                .rightbar {
+                    grid-column: auto;
+                }
+                .part-title {
+                    width: 90px;
+                }
+                .panel {
+                    padding: 12px;
+                }
+            }
+        </style>
+        <style>
+            /* .part-label {
+                display: flex;
+            } */
+            /* .part-control {
+                height: auto;
+                min-height: 40px;
+                display: flex;
+                align-items: center;
+                justify-content: flex-start;
+                gap: 5px;
+                margin: 0;
+                padding: 5px 0;
+                border: 0;
+                border-bottom: 1px solid var(--line);
+                background: transparent;
+            } */
+            /* .part-control:last-child {
+                margin-bottom: 0;
+            }
+            .part-control-name {
+                display: inline;
+            } */
+            .measure.loop-start {
+                border-color: #82aaff;
+                box-shadow: 0 0 0 1px #82aaff;
+            }
+            .measure.loop-end {
+                border-color: #ffc66d;
+                box-shadow: 0 0 0 1px #ffc66d;
+            }
+            .measure.loop-start.loop-end {
+                border-color: var(--green);
+                box-shadow: 0 0 0 1px var(--green);
+            }
+            .measure.pick-loop {
+                cursor: crosshair;
+            }
+            .loop-status {
+                font-size: 0.82rem;
+                color: var(--muted);
+                margin: 8px 0;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>Arrangement Manager</h1>
+            <p class="subtitle">
+                Record a melody, add generated or custom harmony parts, and play
+                your arrangement.
+            </p>
+            <div class="file-actions" aria-label="Arrangement files" > <!-- hidden -->
+                <button id="save">Save Harmony</button
+                ><button id="load">Load Harmony</button>
+                <button id="export">Export Harmony</button
+                ><button id="import">Import Harmony</button
+                ><button id="importPart">Import Part</button>
+                <input
+                    id="file"
+                    type="file"
+                    accept=".json,application/json"
+                    hidden
+                />
+                <input
+                    id="partFile"
+                    type="file"
+                    accept=".json,application/json"
+                    hidden
+                />
+            </div>
+            <p id="message" class="status" role="status"></p>
+            <div class="workspace">
+                <aside class="sidebar panel" aria-label="Playback controls">
+                    <h2>Playback</h2>
+                    <label class="field" style="margin-bottom: 12px">
+                        <span>Arrangement</span>
+                        <select id="arrangementSelect" disabled>
+                            <option>Loading arrangements…</option>
+                        </select>
+                    </label>
+                    <div id="partControls" class="part-controls"></div>
+                    <div id="volumes"></div>
+                    <hr />
+                    <div class="loop-actions" style="margin-top: 8px">
+                        <button id="setLoop">Select Loop Section</button
+                        ><button id="clearLoop" disabled>Clear Loop</button>
+                    </div>
+                    <p id="loopState" class="loop-status">No loop selected.</p>
+                    <div class="toolbar" style="margin-top: 12px">
+                        <button id="play" class="primary">Play Harmony</button
+                        ><button id="stop">Stop Playback</button
+                        ><button id="restart">Restart</button>
+                    </div>
+                    <label class="field" style="margin-top: 9px"
+                        ><span>Seek to measure</span
+                        ><select id="seek"></select
+                    ></label>
+                    <input
+                        id="position"
+                        class="range"
+                        type="range"
+                        min="0"
+                        max="0"
+                        value="0"
+                        aria-label="Playback position"
+                    />
+                    <p id="playState" class="status" role="status">Stopped</p>
+                </aside>
+
+                <section class="center panel" aria-label="Arrangement">
+                    <div class="row" style="justify-content: space-between">
+                        <h2
+                            id="arrangementName"
+                            class="name"
+                            contenteditable="true"
+                            spellcheck="false"
+                            aria-label="Arrangement name"
+                        >
+                            My Harmony
+                        </h2>
+                        <span id="measureSummary" class="help"></span>
+                    </div>
+                    <div id="arrangement" class="score"></div>
+                </section>
+
+                <aside class="rightbar" aria-label="Recording and harmony"> <!-- hidden -->
+                    <section class="panel">
+                        <div class="record-heading">
+                            <h2>Recording and settings</h2>
+                            <button
+                                id="infoButton"
+                                class="info-button"
+                                title="Recording instructions"
+                                aria-label="Recording instructions"
+                                aria-expanded="false"
+                            >
+                                i
+                            </button>
+                        </div>
+                        <div id="infoPopup" class="info-pop" hidden>
+                            During recording, keys <b>1–7</b> enter scale
+                            degrees and <b>0</b> enters a rest. Repeat a number
+                            within 500 ms to choose the length: eighth, quarter,
+                            half, whole, then sixteenth. Further repeats return
+                            to eighth. Use <b>,</b> or <b>.</b> to dot and
+                            finish. <b>M</b> starts the next measure;
+                            <b>Backspace</b> removes the last note; <b>+</b>/<b
+                                >-</b
+                            >
+                            shifts octave; <b>*</b>/<b>/</b> shifts semitone.
+                        </div>
+                        <div class="settings-row primary">
+                            <label class="field"
+                                ><span>Key</span
+                                ><select id="key"></select
+                            ></label>
+                            <label class="field"
+                                ><span>Scale</span
+                                ><select id="scale">
+                                    <option value="major">Major</option>
+                                    <option value="minor">Natural Minor</option>
+                                </select></label
+                            >
+                            <label class="field"
+                                ><span>Tonic octave</span
+                                ><select id="octave">
+                                    <option>1</option>
+                                    <option>2</option>
+                                    <option>3</option>
+                                    <option selected>4</option>
+                                    <option>5</option>
+                                </select></label
+                            >
+                        </div>
+                        <div class="settings-row secondary">
+                            <label class="field"
+                                ><span>Time signature</span
+                                ><select id="timeSignature">
+                                    <option value="none">None</option>
+                                    <option value="2/4">2/4</option>
+                                    <option value="3/4">3/4</option>
+                                    <option value="4/4">4/4</option>
+                                    <option value="5/4">5/4</option>
+                                    <option value="6/8">6/8</option>
+                                    <option value="7/8">7/8</option>
+                                    <option value="9/8">9/8</option>
+                                    <option value="12/8">12/8</option>
+                                </select></label
+                            >
+                            <label class="field"
+                                ><span>Tempo (BPM)</span
+                                ><input
+                                    id="tempo"
+                                    type="number"
+                                    min="1"
+                                    max="300"
+                                    value="120"
+                            /></label>
+                        </div>
+                        <div class="toolbar" style="margin-top: 12px">
+                            <button id="record" class="primary">
+                                Record Melody</button
+                            ><button id="addMeasure">Add Measure</button>
+                            <button id="addUpper">Add Upper Third</button
+                            ><button id="addLower">Add Lower Third</button
+                            ><button id="addCustom">
+                                Record Custom Harmony</button
+                            ><button id="reset" class="danger">Reset</button>
+                        </div>
+                        <p id="recordState" class="status" role="status">
+                            Ready
+                        </p>
+                    </section>
+                    <section class="panel">
+                        <h2>Parts</h2>
+                        <div id="harmonyList" class="part-picker"></div>
+                    </section>
+                    <section class="panel">
+                        <h2>Edit selected note</h2>
+                        <div id="editor" class="editor">
+                            <span class="help"
+                                >Select a note to edit or reorder it.</span
+                            >
+                        </div>
+                    </section>
+                    <section class="panel">
+                        <h2>Undo and redo</h2>
+                        <div class="toolbar">
+                            <button id="undo">Undo</button
+                            ><button id="redo">Redo</button>
+                        </div>
+                        <p class="help">
+                            Keyboard shortcuts: Ctrl+Z and Ctrl+Y.
+                        </p>
+                    </section>
+                </aside>
+            </div>
+        </main>
+        <script>
+            (() => {
+                'use strict';
+                const $ = (id) => document.getElementById(id);
+                const KEY_OPTIONS = [
+                    { pitch: 0, name: 'C' },
+                    { pitch: 1, name: 'C#' },
+                    { pitch: 1, name: 'Db' },
+                    { pitch: 2, name: 'D' },
+                    { pitch: 3, name: 'D#' },
+                    { pitch: 3, name: 'Eb' },
+                    { pitch: 4, name: 'E' },
+                    { pitch: 5, name: 'F' },
+                    { pitch: 6, name: 'F#' },
+                    { pitch: 6, name: 'Gb' },
+                    { pitch: 7, name: 'G' },
+                    { pitch: 8, name: 'G#' },
+                    { pitch: 8, name: 'Ab' },
+                    { pitch: 9, name: 'A' },
+                    { pitch: 10, name: 'A#' },
+                    { pitch: 10, name: 'Bb' },
+                    { pitch: 11, name: 'B' },
+                ];
+                const SHARPS = [
+                    'C',
+                    'C#',
+                    'D',
+                    'D#',
+                    'E',
+                    'F',
+                    'F#',
+                    'G',
+                    'G#',
+                    'A',
+                    'A#',
+                    'B',
+                ];
+                const FLATS = [
+                    'C',
+                    'Db',
+                    'D',
+                    'Eb',
+                    'E',
+                    'F',
+                    'Gb',
+                    'G',
+                    'Ab',
+                    'A',
+                    'Bb',
+                    'B',
+                ];
+                const FLAT_KEYS = new Set(['Db', 'Eb', 'F', 'Gb', 'Ab', 'Bb']);
+                const SCALE = {
+                    major: [0, 2, 4, 5, 7, 9, 11],
+                    minor: [0, 2, 3, 5, 7, 8, 10],
+                };
+                const LENGTHS = [0.5, 1, 2, 4, 0.25];
+                const STORAGE = 'harmony-player-arrangement-v3',
+                    LEGACY_STORAGE = 'harmony-player-arrangement-v2',
+                    PREFS = 'harmony-player-settings-v3',
+                    LEGACY_PREFS = 'harmony-player-settings-v2';
+                const fresh = () => ({
+                    name: 'My Harmony',
+                    parts: [],
+                    partOrder: ['melody'],
+                    timeSignature: 'none',
+                    measures: [{ melody: [], harmonies: {} }],
+                });
+                let arrangement = fresh(),
+                    selected = null,
+                    recording = false,
+                    recordTarget = 'melody',
+                    pending = null,
+                    pendingTimer = null,
+                    recordMeasure = 0,
+                    recordCursor = 0;
+                let history = [],
+                    future = [],
+                    audio = null,
+                    voices = [],
+                    partPrefs = {},
+                    nextPartId = 1,
+                    messageTimer,
+                    loopRange = null,
+                    pickingLoop = false,
+                    pickStart = null;
+                partPrefs.melody = { selected: true, volume: 0.8 };
+                let playback = {
+                    state: 'stopped',
+                    index: 0,
+                    from: 0,
+                    to: Infinity,
+                    loop: false,
+                    timer: null,
+                    started: 0,
+                    duration: 0,
+                    remaining: null,
+                    settings: null,
+                    mi: 0,
+                    ni: 0,
+                    partId: 'melody',
+                };
+
+                KEY_OPTIONS.forEach((k) => {
+                    const o = document.createElement('option');
+                    o.value = k.name;
+                    o.textContent = k.name;
+                    $('key').append(o);
+                });
+                function settings() {
+                    const keyName = $('key').value || 'C',
+                        key =
+                            KEY_OPTIONS.find((k) => k.name === keyName)
+                                ?.pitch ?? 0;
+                    return {
+                        key,
+                        keyName,
+                        scale: $('scale').value,
+                        octave: Number($('octave').value) || 4,
+                        tempo: clamp(Number($('tempo').value) || 120, 1, 300),
+                        timeSignature: $('timeSignature').value || 'none',
+                    };
+                }
+                function validSettings(s) {
+                    return (
+                        s &&
+                        Number.isInteger(s.key) &&
+                        s.key >= 0 &&
+                        s.key < 12 &&
+                        KEY_OPTIONS.some(
+                            (k) => k.name === s.keyName && k.pitch === s.key,
+                        ) &&
+                        ['major', 'minor'].includes(s.scale) &&
+                        [1, 2, 3, 4, 5].includes(s.octave) &&
+                        Number.isFinite(s.tempo) &&
+                        s.tempo >= 1 &&
+                        s.tempo <= 300 &&
+                        [
+                            'none',
+                            '2/4',
+                            '3/4',
+                            '4/4',
+                            '5/4',
+                            '6/8',
+                            '7/8',
+                            '9/8',
+                            '12/8',
+                        ].includes(s.timeSignature || 'none')
+                    );
+                }
+                function clamp(n, a, b) {
+                    return Math.min(b, Math.max(a, n));
+                }
+                function snapshot() {
+                    return JSON.stringify(arrangement);
+                }
+                function remember() {
+                    history.push(snapshot());
+                    if (history.length > 100) history.shift();
+                    future = [];
+                }
+                function setMessage(text, kind = '') {
+                    clearTimeout(messageTimer);
+                    $('message').textContent = text;
+                    $('message').className = `status ${kind}`;
+                    if (text)
+                        messageTimer = setTimeout(() => {
+                            $('message').textContent = '';
+                            $('message').className = 'status';
+                        }, 7000);
+                }
+                function persistPrefs() {
+                    try {
+                        const s = settings();
+                        localStorage.setItem(PREFS, JSON.stringify(s));
+                    } catch {
+                        setMessage(
+                            'Browser settings could not be saved.',
+                            'warn',
+                        );
+                    }
+                }
+                function applySettings(s) {
+                    $('key').value = s.keyName;
+                    $('scale').value = s.scale;
+                    $('octave').value = String(s.octave);
+                    $('tempo').value = String(s.tempo);
+                    $('timeSignature').value = s.timeSignature || 'none';
+                    arrangement.timeSignature = $('timeSignature').value;
+                    persistPrefs();
+                }
+                function restorePrefs() {
+                    try {
+                        let p = JSON.parse(
+                            localStorage.getItem(PREFS) || 'null',
+                        );
+                        if (!p) {
+                            const old = JSON.parse(
+                                localStorage.getItem(LEGACY_PREFS) || 'null',
+                            );
+                            if (old && Number.isInteger(old.key)) {
+                                const key = KEY_OPTIONS.find(
+                                    (k) => k.pitch === old.key,
+                                );
+                                p = {
+                                    ...old,
+                                    keyName: key?.name || 'C',
+                                    timeSignature: 'none',
+                                };
+                            }
+                        }
+                        if (p && validSettings(p)) applySettings(p);
+                    } catch {}
+                }
+                function noteName(pitch) {
+                    const s = settings(),
+                        midi = 60 + (s.octave - 4) * 12 + s.key + pitch,
+                        pc = ((midi % 12) + 12) % 12,
+                        names = FLAT_KEYS.has(s.keyName) ? FLATS : SHARPS;
+                    return `${names[pc]}${Math.floor(midi / 12) - 1}`;
+                }
+                function scalePitch(degree) {
+                    const sc = SCALE[settings().scale],
+                        i = degree - 1,
+                        oct = Math.floor(i / 7),
+                        d = ((i % 7) + 7) % 7;
+                    return sc[d] + 12 * oct;
+                }
+                function degreeFromPitch(pitch) {
+                    const sc = SCALE[settings().scale];
+                    let best = { degree: 1, diff: Infinity };
+                    for (let degree = -20; degree <= 35; degree++) {
+                        const diff = Math.abs(scalePitch(degree) - pitch);
+                        if (diff < best.diff) best = { degree, diff };
+                    }
+                    return {
+                        degree: best.degree,
+                        alteration: pitch - scalePitch(best.degree),
+                    };
+                }
+                function makeHarmony(note, kind) {
+                    if (note.rest)
+                        return {
+                            rest: true,
+                            pitch: 0,
+                            duration: note.duration,
+                            dotted: note.dotted,
+                        };
+                    const { degree, alteration } = degreeFromPitch(note.pitch);
+                    return {
+                        rest: false,
+                        pitch:
+                            scalePitch(degree + (kind === 'upper' ? 2 : -2)) +
+                            alteration,
+                        duration: note.duration,
+                        dotted: note.dotted,
+                    };
+                }
+                function isGenerated(part) {
+                    return part.kind === 'upper' || part.kind === 'lower';
+                }
+                function stream(measure, partId) {
+                    if (!measure) return [];
+                    if (partId === 'melody') return measure.melody;
+                    return (
+                        measure.harmonies[partId] ||
+                        (measure.harmonies[partId] = [])
+                    );
+                }
+                function newMeasure() {
+                    return {
+                        melody: [],
+                        harmonies: Object.fromEntries(
+                            arrangement.parts.map((p) => [p.id, []]),
+                        ),
+                    };
+                }
+                function measureFor(parts) {
+                    return {
+                        melody: [],
+                        harmonies: Object.fromEntries(
+                            parts.map((p) => [p.id, []]),
+                        ),
+                    };
+                }
+                function harmoniesFor(note, mi, ni) {
+                    const m = arrangement.measures[mi];
+                    for (const p of arrangement.parts)
+                        if (isGenerated(p)) {
+                            const notes = stream(m, p.id);
+                            if (notes[ni]) {
+                                const old = notes[ni];
+                                notes[ni] = {
+                                    ...makeHarmony(note, p.kind),
+                                    duration: old.duration,
+                                    dotted: old.dotted,
+                                };
+                            } else notes[ni] = makeHarmony(note, p.kind);
+                        }
+                }
+                function addPart(kind, name) {
+                    const id = `h${nextPartId++}`,
+                        part = { id, kind, name };
+                    remember();
+                    arrangement.parts.push(part);
+                    arrangement.partOrder.push(id);
+                    partPrefs[id] = { selected: true, volume: 0.55 };
+                    for (const m of arrangement.measures) {
+                        if (isGenerated(part)) {
+                            const source = m.melody;
+                            m.harmonies[id] = source.map((n) =>
+                                makeHarmony(n, kind),
+                            );
+                        } else m.harmonies[id] = [];
+                    }
+                    render();
+                    return part;
+                }
+                function getNote(mi, ni, partId) {
+                    return stream(arrangement.measures[mi], partId)[ni] || null;
+                }
+                function totalNotes() {
+                    return arrangement.measures.reduce(
+                        (sum, m) =>
+                            sum +
+                            m.melody.length +
+                            arrangement.parts.reduce(
+                                (n, p) => n + stream(m, p.id).length,
+                                0,
+                            ),
+                        0,
+                    );
+                }
+                function measureEmpty(measure) {
+                    return (
+                        !measure.melody.length &&
+                        arrangement.parts.every(
+                            (p) => !stream(measure, p.id).length,
+                        )
+                    );
+                }
+                function streamDuration(notes) {
+                    return notes.reduce(
+                        (sum, n) =>
+                            sum + (n.duration || 1) * (n.dotted ? 1.5 : 1),
+                        0,
+                    );
+                }
+                function measureBeats(m) {
+                    return Math.max(
+                        streamDuration(m.melody),
+                        ...arrangement.parts.map((p) =>
+                            streamDuration(stream(m, p.id)),
+                        ),
+                        0,
+                    );
+                }
+                function flatNotes(partId = 'melody') {
+                    const out = [];
+                    arrangement.measures.forEach((m, mi) =>
+                        stream(m, partId).forEach((n, ni) =>
+                            out.push({ mi, ni, n }),
+                        ),
+                    );
+                    return out;
+                }
+                function durationText(d, dotted = false) {
+                    const symbols = {
+                            0.25: '𝅘𝅥𝅯',
+                            0.5: '♪',
+                            1: '♩',
+                            2: '𝅗𝅥',
+                            4: '𝅝',
+                        },
+                        symbol = symbols[String(d)];
+                    if (!symbol) {
+                        console.warn(
+                            'Harmony Player: unrecognized note duration',
+                            d,
+                        );
+                        return '⚠';
+                    }
+                    return `${symbol}${dotted ? '·' : ''}`;
+                }
+                function durationLabel(d) {
+                    return (
+                        {
+                            0.25: 'Sixteenth',
+                            0.5: 'Eighth',
+                            1: 'Quarter',
+                            2: 'Half',
+                            4: 'Whole',
+                        }[String(d)] || 'Unknown duration'
+                    );
+                }
+                function render() {
+                    $('arrangementName').textContent =
+                        arrangement.name || 'My Harmony';
+                    const root = $('arrangement');
+                    root.replaceChildren();
+                    const visible = arrangement.partOrder
+                        .filter(
+                            (id) =>
+                                id === 'melody' ||
+                                arrangement.parts.some((p) => p.id === id),
+                        )
+                        .filter((id) => partPrefs[id]?.selected);
+                    const getPart = (id) =>
+                        id === 'melody' ?
+                            { id, name: 'Melody' }
+                        :   arrangement.parts.find((p) => p.id === id);
+                    const labels = document.createElement('section');
+                    labels.className = 'measure part-labels';
+                    const blank = document.createElement('h3');
+                    blank.textContent = 'Parts';
+                    labels.append(blank);
+                    visible.forEach((id) => {
+                        const label = document.createElement('div');
+                        label.className = 'part-label';
+                        label.textContent = getPart(id)?.name || id;
+                        labels.append(label);
+                    });
+                    root.append(labels);
+                    arrangement.measures.forEach((measure, mi) => {
+                        const box = document.createElement('section');
+                        box.className = 'measure';
+                        box.dataset.measure = String(mi);
+                        if (loopRange && mi === loopRange.start)
+                            box.classList.add('loop-start');
+                        if (loopRange && mi === loopRange.end)
+                            box.classList.add('loop-end');
+                        if (pickingLoop) box.classList.add('pick-loop');
+                        box.addEventListener('click', (e) => {
+                            if (pickingLoop && !e.target.closest('button'))
+                                selectLoopMeasure(mi);
+                        });
+                        if (playback.state === 'playing' && mi === playback.mi)
+                            box.classList.add('current');
+                        const head = document.createElement('h3');
+                        head.textContent = `Measure ${mi + 1}`;
+                        box.append(head);
+                        if (!visible.length) {
+                            const empty = document.createElement('span');
+                            empty.className = 'empty';
+                            empty.textContent = 'No parts selected';
+                            box.append(empty);
+                          }
+                        const lineContainer = document.createElement('div');
+                        lineContainer.className = 'partline-container';
+                        visible.forEach((partId) => {
+                            const part = getPart(partId);
+                            const line = document.createElement('div');
+                            line.className = `partline ${part.id === 'melody' ? 'melody-line' : 'harmony-line'}`;
+                            const notes = document.createElement('div');
+                            notes.className = 'notes';
+                            stream(measure, partId).forEach((data, ni) => {
+                                const button = document.createElement('button');
+                                button.type = 'button';
+                                button.className = 'note';
+                                if (
+                                    selected?.mi === mi &&
+                                    selected?.ni === ni &&
+                                    selected?.partId === partId
+                                )
+                                    button.classList.add('selected');
+                                const playing =
+                                    playback.state === 'playing' &&
+                                    playback.mi === mi &&
+                                    playback.active?.some(
+                                        (x) =>
+                                            x.partId === partId &&
+                                            x.ni === ni &&
+                                            chosen(partId),
+                                    );
+                                if (playing) button.classList.add('playing');
+                                button.setAttribute(
+                                    'aria-label',
+                                    `${part.name}, ${data?.rest ? 'Rest' : noteName(data?.pitch ?? 0)}, ${durationLabel(data?.duration)}`,
+                                );
+                                const label =
+                                    data.rest ? 'Rest' : noteName(data.pitch);
+                                const small = document.createElement('small');
+                                small.textContent = durationText(
+                                    data.duration,
+                                    data.dotted,
+                                );
+                                small.title = `${durationLabel(data.duration)}${data.dotted ? ' dotted' : ''}`;
+                                button.append(
+                                    document.createTextNode(label),
+                                    small,
+                                );
+                                button.addEventListener('click', async (e) => {
+                                    e.stopPropagation();
+                                    selected = { mi, ni, partId };
+                                    if (!data.rest) {
+                                        try {
+                                            await audioContext().resume();
+                                            sound(
+                                                data.pitch,
+                                                partId,
+                                                ((data.duration || 1) *
+                                                    (data.dotted ? 1.5 : 1) *
+                                                    60) /
+                                                    settings().tempo,
+                                                true,
+                                            );
+                                        } catch (err) {
+                                            setMessage(
+                                                `Audio preview could not start: ${err.message}`,
+                                                'error',
+                                            );
+                                        }
+                                    }
+                                    render();
+                                });
+                                notes.append(button);
+                            });
+                            if (!stream(measure, partId).length) {
+                                const empty = document.createElement('span');
+                                empty.className = 'empty';
+                                empty.textContent = '—';
+                                notes.append(empty);
+                            }
+                            line.append(notes);
+                            lineContainer.append(line);
+                        });
+                        box.append(lineContainer);
+                        root.append(box);
+                    });
+                    const count = totalNotes();
+                    $('measureSummary').textContent =
+                        `${arrangement.measures.length} measure${arrangement.measures.length === 1 ? '' : 's'} · ${count} notes`;
+                    updateMeasureControls();
+                    $('position').max = String(
+                        Math.max(0, (playback.events || []).length - 1),
+                    );
+                    $('position').value = String(
+                        Math.min(
+                            playback.index,
+                            Math.max(0, (playback.events || []).length - 1),
+                        ),
+                    );
+                    renderEditor();
+                    renderPartControls();
+                    // renderHarmonyList();
+                }
+                function updateMeasureControls() {
+                    const el = $('seek'),
+                        old = Number(el.value) || 0;
+                    el.replaceChildren();
+                    arrangement.measures.forEach((_, i) => {
+                        const o = document.createElement('option');
+                        o.value = String(i);
+                        o.textContent = `Measure ${i + 1}`;
+                        el.append(o);
+                    });
+                    el.value = String(
+                        Math.min(old, arrangement.measures.length - 1),
+                    );
+                    $('loopState').textContent =
+                        pickingLoop ?
+                            pickStart === null ?
+                                'Choose the loop start measure.'
+                            :   'Choose a measure at or after the start.'
+                        : loopRange ?
+                            `Loop: measures ${loopRange.start + 1}–${loopRange.end + 1}.`
+                        :   'No loop selected.';
+                    $('setLoop').textContent =
+                        pickingLoop ?
+                            'Cancel Loop Selection'
+                        :   'Select Loop Section';
+                    $('clearLoop').disabled = !loopRange;
+                    const set = Math.min(
+                            loopRange?.start ?? 0,
+                            loopRange?.end ?? 0,
+                        ),
+                        end = Math.max(
+                            loopRange?.start ?? 0,
+                            loopRange?.end ?? 0,
+                        );
+                    if (
+                        playback.state === 'playing' &&
+                        playback.loop &&
+                        (set >= arrangement.measures.length ||
+                            end >= arrangement.measures.length)
+                    )
+                        pauseStop();
+                }
+                function selectLoopMeasure(mi) {
+                    if (pickStart === null) {
+                        pickStart = mi;
+                        loopRange = { start: mi, end: mi };
+                        render();
+                        return;
+                    }
+                    if (mi < pickStart) {
+                        pickStart = mi;
+                        loopRange = { start: mi, end: mi };
+                        render();
+                        return;
+                    }
+                    loopRange = { start: pickStart, end: mi };
+                    pickStart = null;
+                    pickingLoop = false;
+                    render();
+                }
+                function renderPartControls() {
+                    const partControls = $('partControls'),
+                        volumes = $('volumes');
+                    partControls.replaceChildren();
+                    volumes.replaceChildren();
+                    partPrefs.melody ||= { selected: true, volume: 0.8 };
+                    const allParts = [
+                        { id: 'melody', name: 'Melody' },
+                        ...arrangement.parts,
+                    ];
+                    allParts.sort((a, b) => {
+                        const i1 = arrangement.partOrder.indexOf(a.id),
+                            i2 = arrangement.partOrder.indexOf(b.id);
+                        return i1 - i2;
+                    });
+                    for (let index in allParts) {
+                        index = Number(index);
+                        const p = allParts[index];
+                        partPrefs[p.id] ||= { selected: true, volume: 0.55 };
+                        const row = document.createElement('div');
+                        row.className = 'part-control row';
+                        const boxWrap = document.createElement('div');
+                        boxWrap.className = 'box-wrap';
+                        const box = document.createElement('input');
+                        box.type = 'checkbox';
+                        box.checked = partPrefs[p.id].selected;
+                        box.addEventListener('change', () => {
+                            partPrefs[p.id].selected = box.checked;
+                            if (playback.state === 'playing') updateVoices();
+                            render();
+                        });
+                        boxWrap.append(box);
+                        const name = document.createElement('span');
+                        name.className = 'part-control-name';
+                        name.textContent = p.name;
+                        boxWrap.append(name);
+                        row.append(boxWrap);
+
+                        const tools = document.createElement('span');
+                        tools.className = 'part-tools';
+                        const up = document.createElement('button');
+                        up.type = 'button';
+                        up.textContent = '↑';
+                        up.title = 'Move harmony row up';
+                        up.disabled = index === 0;
+                        up.addEventListener('click', () =>
+                            reorderPart(index, -1),
+                        );
+                        tools.append(up);
+                        const down = document.createElement('button');
+                        down.type = 'button';
+                        down.textContent = '↓';
+                        down.title = 'Move harmony row down';
+                        down.disabled =
+                            index === arrangement.partOrder.length - 1;
+                        down.addEventListener('click', () =>
+                            reorderPart(index, 1),
+                        );
+                        tools.append(down);
+                        if (p.kind === 'custom') {
+                            const record = document.createElement('button');
+                            record.type = 'button';
+                            record.textContent = 'Record';
+                            record.addEventListener('click', () =>
+                                beginRecording(p.id),
+                            );
+                            tools.append(record);
+                        }
+                        if (p.id !== 'melody') {
+                            const remove = document.createElement('button');
+                            remove.type = 'button';
+                            remove.textContent = 'Remove';
+                            remove.className = 'danger';
+                            remove.addEventListener('click', () =>
+                                removePart(p.id),
+                            );
+                            tools.append(remove);
+                        }
+                        row.append(tools);
+                        partControls.append(row);
+
+
+                        // const label = document.createElement('label');
+                        // label.className = 'check';
+                        // const old_box = document.createElement('input');
+                        // old_box.type = 'checkbox';
+                        // old_box.checked = partPrefs[p.id].selected;
+                        // old_box.addEventListener('change', () => {
+                        //     partPrefs[p.id].selected = old_box.checked;
+                        //     if (playback.state === 'playing') updateVoices();
+                        //     render();
+                        // });
+                        // label.append(old_box, document.createTextNode(p.name));
+                        // checks.append(label);
+                        const old_row = document.createElement('div');
+                        old_row.className = 'volume';
+                        const old_name = document.createElement('label');
+                        old_name.textContent = p.name;
+                        const old_range = document.createElement('input');
+                        old_range.type = 'range';
+                        old_range.min = '0';
+                        old_range.max = '1';
+                        old_range.step = '.01';
+                        old_range.value = String(partPrefs[p.id].volume);
+                        const old_output = document.createElement('output');
+                        old_output.textContent = `${Math.round(partPrefs[p.id].volume * 100)}%`;
+                        old_range.addEventListener('input', () => {
+                            partPrefs[p.id].volume = Number(old_range.value);
+                            old_output.textContent = `${Math.round(Number(old_range.value) * 100)}%`;
+                            if (playback.state === 'playing') updateVoices();
+                        });
+                        old_row.append(old_name, old_range, old_output);
+                        volumes.append(old_row);
+                    }
+                }
+                function renderHarmonyList() {
+                    const host = $('harmonyList');
+                    host.replaceChildren();
+                    arrangement.partOrder.forEach((id) => {
+                        const index = arrangement.partOrder.indexOf(id);
+                        const part =
+                            id === 'melody' ?
+                                { id, name: 'Melody' }
+                            :   arrangement.parts.find((p) => p.id === id);
+                        if (!part) return;
+                        const row = document.createElement('div');
+                        row.className = 'part-control row';
+                        const name = document.createElement('span');
+                        name.className = 'part-control-name';
+                        name.textContent = part.name;
+                        row.append(name);
+                        const tools = document.createElement('span');
+                        tools.className = 'part-tools';
+                        const up = document.createElement('button');
+                        up.type = 'button';
+                        up.textContent = '↑';
+                        up.title = 'Move harmony row up';
+                        up.disabled = index === 0;
+                        up.addEventListener('click', () =>
+                            reorderPart(index, -1),
+                        );
+                        tools.append(up);
+                        const down = document.createElement('button');
+                        down.type = 'button';
+                        down.textContent = '↓';
+                        down.title = 'Move harmony row down';
+                        down.disabled =
+                            index === arrangement.partOrder.length - 1;
+                        down.addEventListener('click', () =>
+                            reorderPart(index, 1),
+                        );
+                        tools.append(down);
+                        if (part.kind === 'custom') {
+                            const record = document.createElement('button');
+                            record.type = 'button';
+                            record.textContent = 'Record';
+                            record.addEventListener('click', () =>
+                                beginRecording(id),
+                            );
+                            tools.append(record);
+                        }
+                        if (id !== 'melody') {
+                            const remove = document.createElement('button');
+                            remove.type = 'button';
+                            remove.textContent = 'Remove';
+                            remove.className = 'danger';
+                            remove.addEventListener('click', () =>
+                                removePart(id),
+                            );
+                            tools.append(remove);
+                        }
+                        row.append(tools);
+                        host.append(row);
+                    });
+                }
+                function reorderPart(index, delta) {
+                    const target = clamp(
+                        index + delta,
+                        0,
+                        arrangement.partOrder.length - 1,
+                    );
+                    if (target === index) return;
+                    remember();
+                    const [id] = arrangement.partOrder.splice(index, 1);
+                    arrangement.partOrder.splice(target, 0, id);
+                    render();
+                }
+                function removePart(id) {
+                    const part = arrangement.parts.find((p) => p.id === id);
+                    if (!part) return;
+                    if (recording && recordTarget === id) stopRecording();
+                    remember();
+                    arrangement.parts = arrangement.parts.filter(
+                        (p) => p.id !== id,
+                    );
+                    arrangement.partOrder = arrangement.partOrder.filter(
+                        (x) => x !== id,
+                    );
+                    for (const m of arrangement.measures)
+                        delete m.harmonies[id];
+                    delete partPrefs[id];
+                    if (selected?.partId === id) selected = null;
+                    render();
+                }
+                function renderEditor() {
+                    const host = $('editor');
+                    host.replaceChildren();
+                    const n =
+                        selected &&
+                        getNote(selected.mi, selected.ni, selected.partId);
+                    if (!n) {
+                        const text = document.createElement('span');
+                        text.className = 'help';
+                        text.textContent =
+                            'Select a note to edit or reorder it.';
+                        host.append(text);
+                        return;
+                    }
+                    const melody = selected.partId === 'melody';
+                    const addField = (title, control) => {
+                        const wrap = document.createElement('label');
+                        wrap.className = 'field';
+                        const span = document.createElement('span');
+                        span.textContent = title;
+                        wrap.append(span, control);
+                        host.append(wrap);
+                    };
+                    const pitch = document.createElement('select');
+                    for (let p = -36; p <= 48; p++) {
+                        const o = document.createElement('option');
+                        o.value = String(p);
+                        o.textContent = noteName(p);
+                        pitch.append(o);
+                    }
+                    pitch.value = String(n.pitch ?? 0);
+                    pitch.disabled = !!n.rest;
+                    addField('Pitch', pitch);
+                    const dur = document.createElement('select');
+                    for (const [v, t] of [
+                        [0.25, 'Sixteenth'],
+                        [0.5, 'Eighth'],
+                        [1, 'Quarter'],
+                        [2, 'Half'],
+                        [4, 'Whole'],
+                    ]) {
+                        const o = document.createElement('option');
+                        o.value = String(v);
+                        o.textContent = t;
+                        dur.append(o);
+                    }
+                    dur.value = String(n.duration ?? 1);
+                    addField('Duration', dur);
+                    const dottedWrap = document.createElement('label');
+                    dottedWrap.className = 'check';
+                    const dotted = document.createElement('input');
+                    dotted.type = 'checkbox';
+                    dotted.checked = !!n.dotted;
+                    dottedWrap.append(
+                        dotted,
+                        document.createTextNode('Dotted'),
+                    );
+                    host.append(dottedWrap);
+                    const restWrap = document.createElement('label');
+                    restWrap.className = 'check';
+                    const rest = document.createElement('input');
+                    rest.type = 'checkbox';
+                    rest.checked = !!n.rest;
+                    restWrap.append(rest, document.createTextNode('Rest'));
+                    host.append(restWrap);
+                    const earlier = document.createElement('button');
+                    earlier.textContent = 'Earlier';
+                    earlier.disabled = selected.ni === 0;
+                    host.append(earlier);
+                    const later = document.createElement('button');
+                    later.textContent = 'Later';
+                    later.disabled =
+                        selected.ni >=
+                        stream(
+                            arrangement.measures[selected.mi],
+                            selected.partId,
+                        ).length -
+                            1;
+                    host.append(later);
+                    const move = document.createElement('select');
+                    arrangement.measures.forEach((_, i) => {
+                        const o = document.createElement('option');
+                        o.value = String(i);
+                        o.textContent = `Measure ${i + 1}`;
+                        move.append(o);
+                    });
+                    move.value = String(selected.mi);
+                    addField('Move to measure', move);
+                    const update = (fn) => {
+                        remember();
+                        fn();
+                        render();
+                    };
+                    pitch.addEventListener('change', () =>
+                        update(() => {
+                            n.pitch = Number(pitch.value);
+                            if (melody) {
+                                const d = degreeFromPitch(n.pitch);
+                                n.degree = d.degree;
+                                n.alteration = d.alteration;
+                                harmoniesFor(n, selected.mi, selected.ni);
+                            }
+                        }),
+                    );
+                    dur.addEventListener('change', () =>
+                        update(() => {
+                            n.duration = Number(dur.value);
+                        }),
+                    );
+                    dotted.addEventListener('change', () =>
+                        update(() => {
+                            n.dotted = dotted.checked;
+                        }),
+                    );
+                    rest.addEventListener('change', () =>
+                        update(() => {
+                            n.rest = rest.checked;
+                            if (melody)
+                                harmoniesFor(n, selected.mi, selected.ni);
+                        }),
+                    );
+                    earlier.addEventListener('click', () => moveSelected(-1));
+                    later.addEventListener('click', () => moveSelected(1));
+                    move.addEventListener('change', () => {
+                        if (Number(move.value) !== selected.mi)
+                            moveSelectedMeasure(Number(move.value));
+                    });
+                    const del = document.createElement('button');
+                    del.className = 'danger';
+                    del.textContent = 'Delete note';
+                    del.addEventListener('click', deleteSelected);
+                    host.append(del);
+                }
+                function moveSelected(delta) {
+                    const notes = stream(
+                            arrangement.measures[selected.mi],
+                            selected.partId,
+                        ),
+                        to = clamp(selected.ni + delta, 0, notes.length - 1);
+                    if (to === selected.ni) return;
+                    remember();
+                    const [n] = notes.splice(selected.ni, 1);
+                    notes.splice(to, 0, n);
+                    selected.ni = to;
+                    render();
+                }
+                function moveSelectedMeasure(dest) {
+                    remember();
+                    const [n] = stream(
+                        arrangement.measures[selected.mi],
+                        selected.partId,
+                    ).splice(selected.ni, 1);
+                    stream(arrangement.measures[dest], selected.partId).push(n);
+                    selected = {
+                        ...selected,
+                        mi: dest,
+                        ni:
+                            stream(arrangement.measures[dest], selected.partId)
+                                .length - 1,
+                    };
+                    render();
+                }
+                function deleteSelected() {
+                    if (!selected) return;
+                    remember();
+                    stream(
+                        arrangement.measures[selected.mi],
+                        selected.partId,
+                    ).splice(selected.ni, 1);
+                    selected = null;
+                    render();
+                }
+                function beginRecording(target = 'melody') {
+                    if (recording) stopRecording();
+                    recording = true;
+                    recordTarget = target;
+                    pending = null;
+                    recordMeasure = arrangement.measures.findIndex(
+                        (m) => stream(m, target).length === 0,
+                    );
+                    if (recordMeasure < 0) recordMeasure = arrangement.measures.length - 1;
+                    recordCursor = stream(
+                        arrangement.measures[recordMeasure],
+                        target,
+                    ).length;
+                    if (target === 'melody') {
+                        $('record').textContent = 'Stop Recording';
+                        $('recordState').textContent =
+                            'Recording melody · use 1–7 or 0';
+                    } else {
+                        $('record').textContent = 'Stop Recording';
+                        const p = arrangement.parts.find(
+                            (x) => x.id === target,
+                        );
+                        $('recordState').textContent =
+                            `Recording ${p?.name || 'harmony'} · use 1–7 or 0`;
+                    }
+                }
+                function stopRecording() {
+                    if (pending) commitPending();
+                    recording = false;
+                    pending = null;
+                    clearTimeout(pendingTimer);
+                    $('record').textContent = 'Record Melody';
+                    $('recordState').textContent = 'Ready';
+                }
+                function queueNote(value) {
+                    if (pending && pending.value === value) {
+                        pending.presses++;
+                        clearTimeout(pendingTimer);
+                        pendingTimer = setTimeout(commitPending, 500);
+                        $('recordState').textContent =
+                            `Pending ${value === 0 ? 'rest' : `degree ${value}`} · ${pending.presses} presses`;
+                        return;
+                    }
+                    if (pending) commitPending();
+                    pending = {
+                        value,
+                        presses: 1,
+                        octaveShift: 0,
+                        semitoneShift: 0,
+                        dotted: false,
+                    };
+                    pendingTimer = setTimeout(commitPending, 500);
+                }
+                function commitPending() {
+                    if (!pending) return;
+                    clearTimeout(pendingTimer);
+                    const p = pending;
+                    pending = null;
+                    const lengthIndex =
+                        p.presses === 5 ? 4
+                        : p.presses > 5 ? 0
+                        : p.presses - 1;
+                    const note = {
+                        rest: p.value === 0,
+                        pitch:
+                            p.value === 0 ?
+                                0
+                            :   scalePitch(p.value) +
+                                p.octaveShift * 12 +
+                                p.semitoneShift,
+                        duration: LENGTHS[lengthIndex],
+                        dotted: p.dotted,
+                        degree: p.value || 1,
+                        alteration: p.semitoneShift,
+                    };
+                    if (!arrangement.measures[recordMeasure]) {
+                        while (arrangement.measures.length <= recordMeasure)
+                            arrangement.measures.push(newMeasure());
+                    }
+                    remember();
+                    const targetStream = stream(
+                            arrangement.measures[recordMeasure],
+                            recordTarget,
+                        ),
+                        mi = recordMeasure,
+                        ni = targetStream.length;
+                    targetStream.push(note);
+                    if (recordTarget === 'melody') harmoniesFor(note, mi, ni);
+                    selected = { mi, ni, partId: recordTarget };
+                    recordCursor = targetStream.length;
+                    const bar = barDuration();
+                    if (bar && streamDuration(targetStream) >= bar - 1e-8) {
+                        recordMeasure++;
+                        recordCursor = 0;
+                        while (arrangement.measures.length <= recordMeasure)
+                            arrangement.measures.push(newMeasure());
+                    }
+                    render();
+                }
+                function barDuration() {
+                    const signature = $('timeSignature').value;
+                    if (!signature || signature === 'none') return 0;
+                    const [numerator, denominator] = signature
+                        .split('/')
+                        .map(Number);
+                    return (numerator * 4) / denominator;
+                }
+                function backspace() {
+                    if (recording) {
+                        const current = arrangement.measures[recordMeasure],
+                            notes = current && stream(current, recordTarget);
+                        if (notes?.length) {
+                            remember();
+                            notes.pop();
+                            recordCursor = notes.length;
+                            render();
+                            return;
+                        }
+                        if (
+                            current &&
+                            recordMeasure > 0 &&
+                            measureEmpty(current)
+                        ) {
+                            remember();
+                            arrangement.measures.splice(recordMeasure, 1);
+                            recordMeasure--;
+                            recordCursor = stream(
+                                arrangement.measures[recordMeasure],
+                                recordTarget,
+                            ).length;
+                            render();
+                            return;
+                        }
+                        if (recordMeasure > 0) {
+                            const previous = stream(
+                                arrangement.measures[recordMeasure - 1],
+                                recordTarget,
+                            );
+                            if (previous.length) {
+                                remember();
+                                previous.pop();
+                                recordMeasure--;
+                                recordCursor = previous.length;
+                                render();
+                                return;
+                            }
+                        }
+                        setMessage(
+                            'There is no note to remove in this part.',
+                            'warn',
+                        );
+                        return;
+                    }
+                    const measure = arrangement.measures.at(-1);
+                    const notes = stream(measure, 'melody');
+                    if (notes.length) {
+                        remember();
+                        notes.pop();
+                        selected = null;
+                        render();
+                        return;
+                    }
+                    if (
+                        arrangement.measures.length > 1 &&
+                        measureEmpty(measure)
+                    ) {
+                        remember();
+                        arrangement.measures.pop();
+                        selected = null;
+                        render();
+                    }
+                }
+                function keyboard(e) {
+                    if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+                        e.preventDefault();
+                        undo();
+                        return;
+                    }
+                    if (
+                        (e.ctrlKey && e.key.toLowerCase() === 'y') ||
+                        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'z')
+                    ) {
+                        e.preventDefault();
+                        redo();
+                        return;
+                    }
+                    if (
+                        document.activeElement.matches(
+                            'input,select,textarea,[contenteditable=true]',
+                        )
+                    )
+                        return;
+                    if (!recording) {
+                        if (e.key === 'Backspace') {
+                            e.preventDefault();
+                            backspace();
+                        }
+                        return;
+                    }
+                    if (/^[0-7]$/.test(e.key)) {
+                        e.preventDefault();
+                        queueNote(Number(e.key));
+                        return;
+                    }
+                    if ((e.key === ',' || e.key === '.') && pending) {
+                        e.preventDefault();
+                        pending.dotted = true;
+                        commitPending();
+                        return;
+                    }
+                    if (e.key.toLowerCase() === 'm') {
+                        const currentMeasure = recordMeasure;
+                        if (pending) commitPending();
+                        if (recordMeasure === currentMeasure) {
+                            remember();
+                            if (
+                                recordMeasure >=
+                                arrangement.measures.length - 1
+                            )
+                                arrangement.measures.push(newMeasure());
+                            recordMeasure = Math.min(
+                                recordMeasure + 1,
+                                arrangement.measures.length - 1,
+                            );
+                            recordCursor = stream(
+                                arrangement.measures[recordMeasure],
+                                recordTarget,
+                            ).length;
+                        }
+                        render();
+                        return;
+                    }
+                    if (e.key === 'Backspace') {
+                        e.preventDefault();
+                        backspace();
+                        return;
+                    }
+                    if (
+                        pending &&
+                        ['+', '=', '-', '_', '*', '/'].includes(e.key)
+                    ) {
+                        e.preventDefault();
+                        if (e.key === '+' || e.key === '=')
+                            pending.octaveShift++;
+                        else if (e.key === '-' || e.key === '_')
+                            pending.octaveShift--;
+                        else if (e.key === '*') pending.semitoneShift++;
+                        else pending.semitoneShift--;
+                        clearTimeout(pendingTimer);
+                        pendingTimer = setTimeout(commitPending, 500);
+                    }
+                }
+                function undo() {
+                    if (!history.length) return;
+                    future.push(snapshot());
+                    arrangement = JSON.parse(history.pop());
+                    selected = null;
+                    ensurePartPrefs();
+                    render();
+                }
+                function redo() {
+                    if (!future.length) return;
+                    history.push(snapshot());
+                    arrangement = JSON.parse(future.pop());
+                    selected = null;
+                    ensurePartPrefs();
+                    render();
+                }
+                function ensurePartPrefs() {
+                    for (const p of arrangement.parts)
+                        partPrefs[p.id] ||= { selected: true, volume: 0.55 };
+                    nextPartId = Math.max(
+                        nextPartId,
+                        ...arrangement.parts.map(
+                            (p) => Number(p.id.slice(1)) + 1 || 1,
+                        ),
+                    );
+                }
+                function normalizePart(raw) {
+                    if (
+                        !raw ||
+                        typeof raw.name !== 'string' ||
+                        !raw.name.trim()
+                    )
+                        throw Error('Every harmony part needs a name.');
+                    const kind =
+                            ['upper', 'lower', 'custom'].includes(raw.kind) ?
+                                raw.kind
+                            :   'custom',
+                        id = String(raw.id || `h${nextPartId++}`);
+                    return { id, name: raw.name.trim().slice(0, 60), kind };
+                }
+                function normalizeNote(raw, mi, ni) {
+                    if (typeof raw === 'number') raw = { pitch: raw };
+                    if (!raw || typeof raw !== 'object')
+                        throw Error(
+                            `Invalid note at measure ${mi + 1}, note ${ni + 1}.`,
+                        );
+                    const duration = Number(raw.duration ?? 1);
+                    if (![0.25, 0.5, 1, 2, 4].includes(duration))
+                        throw Error(
+                            `Unrecognized duration at measure ${mi + 1}, note ${ni + 1}.`,
+                        );
+                    const note = {
+                        rest: !!raw.rest,
+                        pitch: Number(raw.pitch ?? 0),
+                        duration,
+                        dotted: !!raw.dotted,
+                        degree: Number(raw.degree ?? 1),
+                        alteration: Number(
+                            raw.alteration ?? raw.semitoneShift ?? 0,
+                        ),
+                    };
+                    if (!note.rest && !Number.isFinite(note.pitch))
+                        throw Error(
+                            `Invalid pitch at measure ${mi + 1}, note ${ni + 1}.`,
+                        );
+                    if (
+                        !Number.isFinite(note.degree) ||
+                        !Number.isFinite(note.alteration)
+                    )
+                        throw Error('Invalid note degree or alteration.');
+                    return note;
+                }
+                function importArrangement(raw) {
+                    if (!raw || typeof raw !== 'object')
+                        throw Error('The file must contain a JSON object.');
+                    let ms = raw.measures,
+                        legacyOnly = false;
+                    if (!Array.isArray(ms)) {
+                        const melody = raw.melody || raw.parts?.melody;
+                        if (!Array.isArray(melody))
+                            throw Error(
+                                'No measures or legacy melody array was found.',
+                            );
+                        ms = [melody];
+                        legacyOnly = true;
+                    }
+                    if (!ms.length || ms.length > 500)
+                        throw Error(
+                            'The file must contain between 1 and 500 measures.',
+                        );
+                    let parts =
+                        Array.isArray(raw.parts) ?
+                            raw.parts
+                                .filter((p) => p && p.id !== 'melody')
+                                .map(normalizePart)
+                        :   [];
+                    const legacyArrays = ms.every(Array.isArray);
+                    if (
+                        legacyArrays &&
+                        ms.some((m) =>
+                            m.some(
+                                (n) =>
+                                    n &&
+                                    typeof n === 'object' &&
+                                    (n.upper || n.lower),
+                            ),
+                        )
+                    ) {
+                        if (!parts.some((p) => p.kind === 'upper'))
+                            parts.push({
+                                id: `h${nextPartId++}`,
+                                kind: 'upper',
+                                name: 'Upper Third Harmony',
+                            });
+                        if (!parts.some((p) => p.kind === 'lower'))
+                            parts.push({
+                                id: `h${nextPartId++}`,
+                                kind: 'lower',
+                                name: 'Lower Third Harmony',
+                            });
+                    }
+                    if (legacyOnly && !parts.length)
+                        parts = [
+                            {
+                                id: `h${nextPartId++}`,
+                                kind: 'upper',
+                                name: 'Upper Third Harmony',
+                            },
+                            {
+                                id: `h${nextPartId++}`,
+                                kind: 'lower',
+                                name: 'Lower Third Harmony',
+                            },
+                        ];
+                    const ids = new Set();
+                    for (const p of parts) {
+                        if (ids.has(p.id))
+                            throw Error('Duplicate harmony part identifier.');
+                        ids.add(p.id);
+                    }
+                    const order =
+                        Array.isArray(raw.partOrder) ?
+                            raw.partOrder.filter(
+                                (id) => id === 'melody' || ids.has(id),
+                            )
+                        :   ['melody', ...parts.map((p) => p.id)];
+                    for (const id of ['melody', ...parts.map((p) => p.id)])
+                        if (!order.includes(id)) order.push(id);
+                    const measures = ms.map((m, mi) => {
+                        if (legacyArrays) {
+                            if (!Array.isArray(m) || m.length > 5000)
+                                throw Error(
+                                    `Invalid or oversized measure ${mi + 1}.`,
+                                );
+                            const out = {
+                                    melody: [],
+                                    harmonies: Object.fromEntries(
+                                        parts.map((p) => [p.id, []]),
+                                    ),
+                                },
+                                oldNotes = m.map((n, ni) =>
+                                    normalizeNote(n, mi, ni),
+                                );
+                            out.melody = oldNotes;
+                            for (const p of parts) {
+                                const legacyName =
+                                    p.kind === 'upper' ? 'upper'
+                                    : p.kind === 'lower' ? 'lower'
+                                    : null;
+                                const oldStream = m
+                                    .map(
+                                        (n) =>
+                                            n?.harmonies?.[p.id] ||
+                                            (legacyName ?
+                                                n?.[legacyName]
+                                            :   null),
+                                    )
+                                    .filter(Boolean);
+                                if (oldStream.length)
+                                    out.harmonies[p.id] = oldStream.map(
+                                        (n, ni) => normalizeNote(n, mi, ni),
+                                    );
+                                else if (isGenerated(p))
+                                    out.harmonies[p.id] = oldNotes.map((n) =>
+                                        makeHarmony(n, p.kind),
+                                    );
+                            }
+                            return out;
+                        }
+                        if (
+                            !m ||
+                            typeof m !== 'object' ||
+                            !Array.isArray(m.melody) ||
+                            !m.harmonies ||
+                            typeof m.harmonies !== 'object'
+                        )
+                            throw Error(`Invalid measure ${mi + 1}.`);
+                        const out = measureFor(parts);
+                        out.melody = m.melody.map((n, ni) =>
+                            normalizeNote(n, mi, ni),
+                        );
+                        for (const p of parts) {
+                            const notes = m.harmonies[p.id] || [];
+                            if (!Array.isArray(notes) || notes.length > 5000)
+                                throw Error(
+                                    `Invalid ${p.name} stream in measure ${mi + 1}.`,
+                                );
+                            out.harmonies[p.id] = notes.map((n, ni) =>
+                                normalizeNote(n, mi, ni),
+                            );
+                        }
+                        return out;
+                    });
+                    const sraw = raw.settings || raw,
+                        s = { ...settings() };
+                    if (sraw.keyName !== undefined) {
+                        const k = KEY_OPTIONS.find(
+                            (x) => x.name === sraw.keyName,
+                        );
+                        if (!k) throw Error('Unknown key spelling in file.');
+                        s.keyName = k.name;
+                        s.key = k.pitch;
+                    } else if (sraw.key !== undefined) {
+                        const key = Number(sraw.key);
+                        if (!Number.isInteger(key) || key < 0 || key > 11)
+                            throw Error('Invalid key setting.');
+                        s.key = key;
+                        s.keyName =
+                            KEY_OPTIONS.find(
+                                (k) =>
+                                    k.pitch === key &&
+                                    FLAT_KEYS.has(k.name) ===
+                                        FLAT_KEYS.has(settings().keyName),
+                            )?.name ||
+                            KEY_OPTIONS.find((k) => k.pitch === key).name;
+                    }
+                    if (sraw.scale !== undefined) s.scale = sraw.scale;
+                    if (sraw.octave !== undefined)
+                        s.octave = Number(sraw.octave);
+                    if (sraw.tempo !== undefined) s.tempo = Number(sraw.tempo);
+                    if (sraw.timeSignature !== undefined)
+                        s.timeSignature = sraw.timeSignature;
+                    if (!validSettings(s))
+                        throw Error(
+                            'The file contains invalid key, scale, octave, or tempo settings.',
+                        );
+                    const missing = [
+                        'key',
+                        'scale',
+                        'octave',
+                        'tempo',
+                        'time signature',
+                    ].filter(
+                        (k) =>
+                            sraw[
+                                k === 'time signature' ? 'timeSignature' : k
+                            ] === undefined &&
+                            (k !== 'key' || sraw.keyName === undefined),
+                    );
+                    const name =
+                        typeof raw.name === 'string' && raw.name.trim() ?
+                            raw.name.trim().slice(0, 100)
+                        :   'My Harmony';
+                    return {
+                        arrangement: {
+                            name,
+                            parts,
+                            partOrder: order,
+                            timeSignature: s.timeSignature,
+                            measures,
+                        },
+                        settings: s,
+                        missing,
+                        legacyOnly,
+                    };
+                }
+                function importData(raw) {
+                    const result = importArrangement(raw),
+                        changed = [
+                            'keyName',
+                            'scale',
+                            'octave',
+                            'tempo',
+                            'timeSignature',
+                        ].some(
+                            (k) =>
+                                String(settings()[k]) !==
+                                String(result.settings[k]),
+                        );
+                    if (recording) stopRecording();
+                    remember();
+                    arrangement = result.arrangement;
+                    selected = null;
+                    clearTimeout(playback.timer);
+                    stopVoices();
+                    playback = {
+                        state: 'stopped',
+                        index: 0,
+                        from: 0,
+                        to: Infinity,
+                        loop: false,
+                        timer: null,
+                        started: 0,
+                        duration: 0,
+                        remaining: null,
+                        settings: null,
+                        mi: 0,
+                        ni: 0,
+                    };
+                    ensurePartPrefs();
+                    applySettings(result.settings);
+                    $('playState').textContent = 'Stopped';
+                    $('stop').textContent = 'Stop Playback';
+                    render();
+                    let msg =
+                        changed ?
+                            'Arrangement and its settings loaded. '
+                        :   'Arrangement loaded. ';
+                    if (result.missing.length)
+                        msg += `Missing settings retained from this browser: ${result.missing.join(', ')}. `;
+                    if (result.legacyOnly)
+                        msg +=
+                            'Legacy melody imported; third harmonies generated.';
+                    setMessage(msg.trim(), result.missing.length ? 'warn' : '');
+                }
+                async function importPartFile(file) {
+                    let raw;
+                    try {
+                        raw = JSON.parse(await file.text());
+                    } catch {
+                        throw Error(
+                            'The selected file is not valid or readable JSON.',
+                        );
+                    }
+                    const source = importArrangement(raw),
+                        available = [
+                            { id: 'melody', name: 'Melody' },
+                            ...source.arrangement.parts,
+                        ];
+                    const options = available
+                        .map((part, index) => `${index + 1}. ${part.name}`)
+                        .join('\n');
+                    const answer = prompt(
+                        `Select a part to import:\n${options}\nEnter its number:`,
+                        `1`,
+                    );
+                    if (answer === null) return;
+                    const index = Number(answer) - 1;
+                    if (
+                        !Number.isInteger(index) ||
+                        index < 0 ||
+                        index >= available.length
+                    )
+                        throw Error('Choose a valid part number.');
+                    const part = available[index];
+                    const streams = source.arrangement.measures.map(
+                        (measure) =>
+                            part.id === 'melody' ?
+                                measure.melody
+                            :   measure.harmonies[part.id] || [],
+                    );
+                    const destination = prompt(
+                        `Import “${part.name}” as melody or custom harmony? Enter melody or harmony:`,
+                        `harmony`,
+                    );
+                    if (destination === null) return;
+                    const mode = destination.trim().toLowerCase();
+                    if (
+                        mode !== 'melody' &&
+                        mode !== 'harmony' &&
+                        mode !== 'custom'
+                    )
+                        throw Error('Choose either melody or harmony.');
+                    if (mode === 'melody') {
+                        remember();
+                        while (arrangement.measures.length < streams.length)
+                            arrangement.measures.push(newMeasure());
+                        arrangement.measures.forEach((measure, mi) => {
+                            measure.melody = streams[mi] || [];
+                            for (const part of arrangement.parts) {
+                                if (!isGenerated(part)) continue;
+                                const previous = stream(measure, part.id);
+                                measure.harmonies[part.id] = measure.melody.map(
+                                    (note, ni) => {
+                                        const generated = makeHarmony(
+                                                note,
+                                                part.kind,
+                                            ),
+                                            old = previous[ni];
+                                        return old ?
+                                                {
+                                                    ...generated,
+                                                    duration: old.duration,
+                                                    dotted: old.dotted,
+                                                }
+                                            :   generated;
+                                    },
+                                );
+                            }
+                        });
+                        selected = null;
+                        render();
+                        setMessage(
+                            `Imported “${part.name}” as the melody. Existing harmony parts were kept.`,
+                        );
+                        return;
+                    }
+                    const name = prompt(
+                        'Name the imported custom harmony:',
+                        part.name || 'Imported Harmony',
+                    );
+                    if (name === null) return;
+                    if (!name.trim())
+                        throw Error('Enter a name for the imported harmony.');
+                    const added = addPart('custom', name.trim());
+                    while (arrangement.measures.length < streams.length)
+                        arrangement.measures.push(newMeasure());
+                    arrangement.measures.forEach((measure, mi) => {
+                        measure.harmonies[added.id] = streams[mi] || [];
+                    });
+                    render();
+                    setMessage(
+                        `Imported “${part.name}” as custom harmony “${added.name}”. Existing parts were kept.`,
+                    );
+                }
+                function exportData() {
+                    return {
+                        format: 'harmony-player',
+                        version: 3,
+                        name: arrangement.name,
+                        settings: settings(),
+                        parts: arrangement.parts,
+                        partOrder: arrangement.partOrder,
+                        measures: arrangement.measures,
+                    };
+                }
+                function saveLocal() {
+                    try {
+                        localStorage.setItem(
+                            STORAGE,
+                            JSON.stringify(exportData()),
+                        );
+                        setMessage(
+                            `“${arrangement.name}” and its settings were saved in this browser.`,
+                        );
+                    } catch {
+                        setMessage(
+                            'Could not save: browser storage is unavailable or full.',
+                            'error',
+                        );
+                    }
+                }
+                function loadLocal() {
+                    try {
+                        const text =
+                            localStorage.getItem(STORAGE) ||
+                            localStorage.getItem(LEGACY_STORAGE);
+                        if (!text) {
+                            setMessage(
+                                'There is no saved harmony in this browser.',
+                                'warn',
+                            );
+                            return;
+                        }
+                        importData(JSON.parse(text));
+                    } catch (e) {
+                        setMessage(
+                            `Could not load saved harmony: ${e.message}`,
+                            'error',
+                        );
+                    }
+                }
+                function exportFile() {
+                    const suggested = (arrangement.name || 'harmony').replace(
+                        /[\\/:*?"<>|]/g,
+                        '_',
+                    );
+                    if ("showSaveFilePicker" in window) {
+                        const handle = window.showSaveFilePicker({
+                            id: 'harmony-player-export',
+                            suggestedName: suggested + '.json',
+                            startIn: 'documents',
+                            types: [
+                                {
+                                    description: 'Harmony Player JSON',
+                                    accept: { 'application/json': ['.json'] },
+                                },
+                            ],
+                        });
+                        const writable = handle.then((h) => h.createWritable());
+                        writable.then((w) => 
+                            w.write(new Blob([JSON.stringify(exportData(), null, 2)], { type: 'application/json' })).then(() => w.close())
+                        ).catch((err) => {
+                            setMessage(
+                                `Could not save file: ${err.message}`,
+                                'error',
+                            );
+                        });
+                        return;
+                    }
+                    const name = prompt(
+                        'Filename for the JSON file:',
+                        suggested,
+                    );
+                    if (name === null) return;
+                    const filename = (name.trim() || suggested).replace(
+                        /[\\/:*?"<>|]/g,
+                        '_',
+                    );
+                    const blob = new Blob(
+                            [JSON.stringify(exportData(), null, 2)],
+                            { type: 'application/json' },
+                        ),
+                        url = URL.createObjectURL(blob),
+                        a = document.createElement('a');
+                    a.href = url;
+                    a.download =
+                        filename.toLowerCase().endsWith('.json') ?
+                            filename
+                        :   `${filename}.json`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    setMessage(
+                        'Harmony exported with its name, parts, and settings.',
+                    );
+                }
+                function audioContext() {
+                    if (!audio)
+                        audio = new (
+                            window.AudioContext || window.webkitAudioContext
+                        )();
+                    return audio;
+                }
+                function chosen(partId) {
+                    return !!partPrefs[partId]?.selected;
+                }
+                function volume(partId) {
+                    return Number(partPrefs[partId]?.volume ?? 0.55);
+                }
+                function stopVoices() {
+                    for (const v of voices) {
+                        try {
+                            v.osc.stop();
+                        } catch {}
+                    }
+                    voices = [];
+                }
+                function updateVoices() {
+                    for (const v of voices) {
+                        const value = chosen(v.partId) ? volume(v.partId) : 0;
+                        v.gain.gain.setTargetAtTime(
+                            Math.max(0.0001, value * 0.16),
+                            audio.currentTime,
+                            0.01,
+                        );
+                    }
+                }
+                function sound(pitch, partId, duration, preview = false) {
+                    if (
+                        (!preview && !chosen(partId)) ||
+                        !volume(partId) ||
+                        !Number.isFinite(pitch)
+                    )
+                        return;
+                    const ctx = audioContext(),
+                        osc = ctx.createOscillator(),
+                        gain = ctx.createGain(),
+                        s = settings();
+                    const midi = 60 + (s.octave - 4) * 12 + s.key + pitch;
+                    osc.type = 'triangle';
+                    osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+                    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(
+                        Math.max(0.0001, volume(partId) * 0.16),
+                        ctx.currentTime + 0.015,
+                    );
+                    gain.gain.setTargetAtTime(
+                        0.0001,
+                        ctx.currentTime + Math.max(0.03, duration - 0.08),
+                        0.035,
+                    );
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + duration);
+                    const v = { osc, gain, partId };
+                    voices.push(v);
+                    osc.onended = () => {
+                        voices = voices.filter((x) => x !== v);
+                    };
+                }
+                function beat() {
+                    return 60 / (playback.settings?.tempo || settings().tempo);
+                }
+                function playbackEvents() {
+                    const events = [];
+                    let measureOffset = 0;
+                    arrangement.measures.forEach((m, mi) => {
+                        const byTime = new Map();
+                        const ids = [
+                            'melody',
+                            ...arrangement.parts.map((p) => p.id),
+                        ];
+                        for (const id of ids) {
+                            if (!chosen(id)) continue;
+                            let at = 0;
+                            stream(m, id).forEach((note, ni) => {
+                                const key = (measureOffset + at).toFixed(7),
+                                    list = byTime.get(key) || [];
+                                list.push({ mi, ni, partId: id, note });
+                                byTime.set(key, list);
+                                at +=
+                                    (note.duration || 1) *
+                                    (note.dotted ? 1.5 : 1);
+                            });
+                        }
+                        for (const [key, notes] of byTime)
+                            events.push({ at: Number(key), mi, notes });
+                        measureOffset += measureBeats(m);
+                    });
+                    events.sort((a, b) => a.at - b.at || a.mi - b.mi);
+                    return events.map((event, index) => ({
+                        ...event,
+                        delta: Math.max(
+                            0.001,
+                            (events[index + 1]?.at ??
+                                event.at +
+                                    Math.max(
+                                        ...event.notes.map(
+                                            (x) =>
+                                                (x.note.duration || 1) *
+                                                (x.note.dotted ? 1.5 : 1),
+                                        ),
+                                    )) - event.at,
+                        ),
+                    }));
+                }
+                function playbackStep() {
+                    const list = playback.events || [];
+                    if (
+                        playback.index >= playback.to ||
+                        playback.index >= list.length
+                    ) {
+                        if (playback.loop && playback.from < playback.to)
+                            playback.index = playback.from;
+                        else {
+                            playback.state = 'stopped';
+                            playback.index = 0;
+                            playback.timer = null;
+                            $('playState').textContent = 'Stopped';
+                            $('stop').textContent = 'Stop Playback';
+                            render();
+                            return;
+                        }
+                    }
+                    const entry = list[playback.index];
+                    if (!entry) {
+                        playback.state = 'stopped';
+                        playback.index = 0;
+                        render();
+                        return;
+                    }
+                    const duration = playback.remaining ?? entry.delta * beat();
+                    playback.remaining = null;
+                    playback.mi = entry.mi;
+                    playback.started = performance.now();
+                    playback.duration = duration;
+                    playback.active = entry.notes;
+                    for (const item of entry.notes) {
+                        const n = item.note;
+                        if (!n.rest)
+                            sound(
+                                n.pitch,
+                                item.partId,
+                                (n.duration || 1) *
+                                    (n.dotted ? 1.5 : 1) *
+                                    beat(),
+                            );
+                    }
+                    $('playState').textContent =
+                        `Playing · measure ${entry.mi + 1}`;
+                    $('stop').textContent = 'Pause Playback';
+                    render();
+                    playback.timer = setTimeout(() => {
+                        playback.index++;
+                        playbackStep();
+                    }, duration * 1000);
+                }
+                async function startPlayback() {
+                    if (!totalNotes()) {
+                        setMessage(
+                            'Record or import some notes before playing.',
+                            'warn',
+                        );
+                        return;
+                    }
+                    if (playback.state === 'paused') {
+                        playback.state = 'playing';
+                        try {
+                            await audioContext().resume();
+                        } catch (e) {
+                            setMessage(
+                                `Audio could not start: ${e.message}`,
+                                'error',
+                            );
+                            return;
+                        }
+                        playbackStep();
+                        return;
+                    }
+                    const list = playbackEvents();
+                    if (!list.length) {
+                        setMessage(
+                            'Select at least one part for playback.',
+                            'warn',
+                        );
+                        return;
+                    }
+                    playback.loop = !!loopRange;
+                    playback.events = list;
+                    playback.from =
+                        playback.loop ?
+                            list.findIndex((x) => x.mi >= loopRange.start)
+                        :   0;
+                    playback.to =
+                        playback.loop ?
+                            list.findLastIndex((x) => x.mi <= loopRange.end) + 1
+                        :   list.length;
+                    if (playback.loop && playback.from < 0) {
+                        setMessage(
+                            'The selected loop section contains no notes in the selected parts.',
+                            'warn',
+                        );
+                        playback.loop = false;
+                        playback.from = 0;
+                        playback.to = list.length;
+                    }
+                    playback.settings = settings();
+                    playback.index = playback.loop ? playback.from : 0;
+                    playback.state = 'playing';
+                    try {
+                        await audioContext().resume();
+                    } catch (e) {
+                        playback.state = 'stopped';
+                        setMessage(
+                            `Audio could not start: ${e.message}`,
+                            'error',
+                        );
+                        return;
+                    }
+                    playbackStep();
+                }
+                function pauseStop() {
+                    if (playback.state === 'playing') {
+                        const elapsed =
+                            (performance.now() - playback.started) / 1000;
+                        clearTimeout(playback.timer);
+                        if (elapsed >= playback.duration) {
+                            playback.index++;
+                            playback.remaining = null;
+                        } else playback.remaining = playback.duration - elapsed;
+                        playback.state = 'paused';
+                        stopVoices();
+                        $('playState').textContent = 'Paused';
+                        $('stop').textContent = 'Return to beginning';
+                        render();
+                        return;
+                    }
+                    if (playback.state === 'paused') {
+                        playback.state = 'stopped';
+                        playback.index = 0;
+                        playback.remaining = null;
+                        stopVoices();
+                        $('playState').textContent = 'Stopped';
+                        $('stop').textContent = 'Stop Playback';
+                        render();
+                    }
+                }
+                function seek() {
+                    const mi = Number($('seek').value) || 0;
+                    playback.events = playbackEvents();
+                    const i = playback.events.findIndex((n) => n.mi === mi);
+                    playback.index = i < 0 ? playback.events.length : i;
+                    playback.remaining = null;
+                    if (playback.state === 'playing') {
+                        clearTimeout(playback.timer);
+                        stopVoices();
+                        playbackStep();
+                    } else render();
+                }
+
+                async function loadArrangementList() {
+                    const select = $('arrangementSelect');
+                    try {
+                        const response = await fetch(
+                            new URL('json/index.json', window.location.href),
+                            { cache: 'no-cache' },
+                        );
+                        if (!response.ok)
+                            throw Error(
+                                `Could not load arrangement list (${response.status}).`,
+                            );
+                        const manifest = await response.json();
+                        if (
+                            !manifest ||
+                            !Array.isArray(manifest.arrangements)
+                        )
+                            throw Error(
+                                'The arrangement list must contain an arrangements array.',
+                            );
+
+                        const entries = manifest.arrangements.map((entry) => {
+                            if (
+                                !entry ||
+                                typeof entry.name !== 'string' ||
+                                !entry.name.trim() ||
+                                typeof entry.file !== 'string' ||
+                                !/^[\p{L}\p{N} _.-]+\.json$/iu.test(entry.file)
+                            )
+                                throw Error(
+                                    'Each arrangement needs a name and a JSON filename in json/.',
+                                );
+                            return {
+                                name: entry.name.trim(),
+                                file: entry.file,
+                            };
+                        });
+                        select.replaceChildren();
+                        if (!entries.length) {
+                            select.add(new Option('No arrangements available', ''));
+                            setMessage(
+                                'No arrangements are listed in json/index.json. Add JSON files to json/ and list them there.',
+                                'warn',
+                            );
+                            return;
+                        }
+
+                        select.add(new Option('Select existing arrangement', '_select_existing_', true, true));
+
+                        for (const entry of entries)
+                            select.add(new Option(entry.name, entry.file));
+                        select.disabled = false;
+                        //await loadSelectedArrangement();
+                    } catch (error) {
+                        select.replaceChildren(
+                            new Option('Arrangements unavailable', ''),
+                        );
+                        setMessage(
+                            `Could not load arrangements: ${error.message}`,
+                            'error',
+                        );
+                    }
+                }
+
+                async function loadSelectedArrangement() {
+                    const select = $('arrangementSelect'),
+                        filename = select.value;
+                    if (!filename) return;
+                    clearTimeout(playback.timer);
+                    stopVoices();
+                    playback.state = 'stopped';
+                    playback.index = 0;
+                    playback.remaining = null;
+                    $('playState').textContent = 'Stopped';
+                    $('stop').textContent = 'Stop Playback';
+                    render();
+                    try {
+                        if (filename === '_select_existing_') {
+                            arrangement = fresh();
+                            selected = null;
+                            render();
+                        } else {
+                            const response = await fetch(
+                                new URL(
+                                    `json/${encodeURIComponent(filename)}`,
+                                    window.location.href,
+                                ),
+                                { cache: 'no-cache' },
+                            );
+                            if (!response.ok)
+                                throw Error(
+                                    `Could not load ${filename} (${response.status}).`,
+                                );
+                            importData(await response.json());
+                        }
+                        loopRange = null;
+                        pickingLoop = false;
+                        pickStart = null;
+                    } catch (error) {
+                        setMessage(
+                            `Could not load arrangement: ${error.message}`,
+                            'error',
+                        );
+                    }
+                }
+
+                $('record').addEventListener('click', () =>
+                    recording ? stopRecording() : beginRecording(),
+                );
+                $('reset').addEventListener('click', () => {
+                    if (
+                        !confirm(
+                            'Clear the current arrangement? Saved harmony will not be deleted.',
+                        )
+                    )
+                        return;
+                    if (recording) stopRecording();
+                    remember();
+                    arrangement = fresh();
+                    selected = null;
+                    loopRange = null;
+                    pickingLoop = false;
+                    pickStart = null;
+                    clearTimeout(playback.timer);
+                    stopVoices();
+                    playback = {
+                        state: 'stopped',
+                        index: 0,
+                        from: 0,
+                        to: Infinity,
+                        loop: false,
+                        timer: null,
+                        started: 0,
+                        duration: 0,
+                        remaining: null,
+                        settings: null,
+                        mi: 0,
+                        ni: 0,
+                    };
+                    render();
+                    $('playState').textContent = 'Stopped';
+                    setMessage(
+                        'Current arrangement cleared; saved harmony remains.',
+                    );
+                });
+                $('save').addEventListener('click', saveLocal);
+                $('load').addEventListener('click', loadLocal);
+                $('export').addEventListener('click', exportFile);
+                $('import').addEventListener('click', () => $('file').click());
+                $('importPart').addEventListener('click', () =>
+                    $('partFile').click(),
+                );
+                $('file').addEventListener('change', async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                        let raw;
+                        try {
+                            raw = JSON.parse(await f.text());
+                        } catch {
+                            throw Error(
+                                'The file is not valid or readable JSON.',
+                            );
+                        }
+                        importData(raw);
+                    } catch (err) {
+                        setMessage(
+                            `Import failed: ${err.message}. The current arrangement was not changed.`,
+                            'error',
+                        );
+                    } finally {
+                        e.target.value = '';
+                    }
+                });
+                $('partFile').addEventListener('change', async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                        await importPartFile(f);
+                    } catch (err) {
+                        setMessage(
+                            `Part import failed: ${err.message}. The current arrangement was not changed.`,
+                            'error',
+                        );
+                    } finally {
+                        e.target.value = '';
+                    }
+                });
+                $('addUpper').addEventListener('click', () => {
+                    const count = arrangement.parts.filter(
+                        (p) => p.kind === 'upper',
+                    ).length;
+                    addPart(
+                        'upper',
+                        count ?
+                            'Upper Third Harmony ' + (count + 1)
+                        :   'Upper Third Harmony',
+                    );
+                });
+                $('addLower').addEventListener('click', () => {
+                    const count = arrangement.parts.filter(
+                        (p) => p.kind === 'lower',
+                    ).length;
+                    addPart(
+                        'lower',
+                        count ?
+                            'Lower Third Harmony ' + (count + 1)
+                        :   'Lower Third Harmony',
+                    );
+                });
+                $('addCustom').addEventListener('click', () => {
+                    const name = prompt(
+                        'Name this custom harmony:',
+                        'Custom Harmony',
+                    );
+                    if (name === null) return;
+                    if (!name.trim()) {
+                        setMessage(
+                            'Please enter a name for the custom harmony.',
+                            'warn',
+                        );
+                        return;
+                    }
+                    const p = addPart('custom', name.trim());
+                    beginRecording(p.id);
+                });
+                $('arrangementName').addEventListener('blur', () => {
+                    const name =
+                        $('arrangementName').textContent.trim().slice(0, 100) ||
+                        'My Harmony';
+                    if (name !== arrangement.name) {
+                        remember();
+                        arrangement.name = name;
+                        render();
+                    }
+                });
+                $('arrangementName').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        $('arrangementName').blur();
+                    }
+                });
+                $('infoButton').addEventListener('click', () => {
+                    const popup = $('infoPopup');
+                    popup.hidden = !popup.hidden;
+                    $('infoButton').setAttribute(
+                        'aria-expanded',
+                        String(!popup.hidden),
+                    );
+                });
+                $('setLoop').addEventListener('click', () => {
+                    if (pickingLoop) {
+                        pickingLoop = false;
+                        pickStart = null;
+                    } else {
+                        pickingLoop = true;
+                        pickStart = null;
+                    }
+                    render();
+                });
+                $('clearLoop').addEventListener('click', () => {
+                    loopRange = null;
+                    pickingLoop = false;
+                    pickStart = null;
+                    playback.loop = false;
+                    render();
+                });
+                $('addMeasure').addEventListener('click', () => {
+                    remember();
+                    arrangement.measures.push(newMeasure());
+                    if (recording) {
+                        recordMeasure = arrangement.measures.length - 1;
+                        recordCursor = 0;
+                    }
+                    render();
+                });
+                window.addEventListener('keydown', keyboard);
+                ['key', 'scale', 'octave', 'tempo', 'timeSignature'].forEach(
+                    (id) =>
+                        $(id).addEventListener('change', () => {
+                            if (id === 'tempo')
+                                $('tempo').value = String(
+                                    clamp(
+                                        Number($('tempo').value) || 120,
+                                        1,
+                                        300,
+                                    ),
+                                );
+                            if (id === 'timeSignature')
+                                arrangement.timeSignature =
+                                    $('timeSignature').value;
+                            persistPrefs();
+                            render();
+                        }),
+                );
+                $('play').addEventListener('click', startPlayback);
+                $('stop').addEventListener('click', pauseStop);
+                $('restart').addEventListener('click', () => {
+                    clearTimeout(playback.timer);
+                    stopVoices();
+                    playback.state = 'stopped';
+                    playback.index = 0;
+                    playback.remaining = null;
+                    $('playState').textContent = 'Stopped';
+                    $('stop').textContent = 'Stop Playback';
+                    render();
+                });
+                $('seek').addEventListener('change', seek);
+                $('position').addEventListener('change', () => {
+                    playback.index = Number($('position').value) || 0;
+                    playback.remaining = null;
+                    if (playback.state === 'playing') {
+                        clearTimeout(playback.timer);
+                        stopVoices();
+                        playbackStep();
+                    } else render();
+                });
+                $('arrangementSelect').addEventListener(
+                    'change',
+                    loadSelectedArrangement,
+                );
+                $('undo').addEventListener('click', undo);
+                $('redo').addEventListener('click', redo);
+                window.addEventListener('beforeunload', () => {
+                    clearTimeout(pendingTimer);
+                    clearTimeout(playback.timer);
+                });
+                restorePrefs();
+                render();
+                loadArrangementList();
+            })();
+        </script>
+    </body>
+</html>
